@@ -96,6 +96,13 @@ for a,b in TUN:
     for e in (a,b):
         i=np.argmin(abs(s-e)); T=t['T'][i]; Rr=t['R'][i]; A=(X-P[i,0])*T[0]+(Z-P[i,1])*T[1]; B=(X-P[i,0])*Rr[0]+(Z-P[i,1])*Rr[1]
         hole|=(abs(A)<3.2)&(abs(B)<6.4)
+# the bore itself: hill well above the crown right up to the portal plane, open road bed outside it
+for a,b in TUN:
+    for e,sgn in ((a,1),(b,-1)):
+        i=np.argmin(abs(s-e)); T=t['T'][i]; Rr=t['R'][i]; A=((X-P[i,0])*T[0]+(Z-P[i,1])*T[1])*sgn; B=(X-P[i,0])*Rr[0]+(Z-P[i,1])*Rr[1]; near_=(abs(A)<26)&(abs(B)<10.5)
+        ins=near_&(A>=0); h=np.where(ins,np.maximum(h,ry[i]+9.7+.12*np.clip(A,0,20)),h); out_=near_&(A<0)&(A>-14)&(abs(B)<7.2); h=np.where(out_,np.minimum(h,bed-.3),h)
+for a,b in TUN:
+    m=near&tun[I]&(D<8)&(np.minimum(abs(I*ds-a),abs(I*ds-b))>3); h=np.where(m,np.maximum(h,ry[I]+9.7),h)
 print('height',h.min().round(1),h.max().round(1))
 # maps
 gxh=np.gradient(h,axis=1); gzh=np.gradient(h,axis=0); L=np.sqrt(gxh**2+gzh**2+1); slope=np.sqrt(gxh**2+gzh**2)
