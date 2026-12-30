@@ -131,8 +131,10 @@ func _physics_process(dt: float) -> void:
 		if shift_t <= 0.0: gear = want_gear
 	var ratio: float = RATIOS[gear + 1] * FINAL if shift_t <= 0.0 else 0.0; var in_w := (wheels[2].omega + wheels[3].omega) * 0.5; var in_rpm: float = absf(in_w * (RATIOS[gear + 1] * FINAL)) * 60.0 / TAU
 	var rs := maxf(wheels[2].sx, wheels[3].sx); tc_cut = 0.0
-	if tc_level > 0 and gear > 0 and speed > 1.5 and handbrake < 0.3: var allow := 0.13 if tc_level == 1 else 0.085; tc_cut = clampf((rs - allow) * (5.0 if tc_level == 1 else 9.0), 0.0, 0.85)
-	if stability and speed > 9.0 and absf(beta) > 0.21 and handbrake < 0.2: tc_cut = maxf(tc_cut, clampf((absf(beta) - 0.21) * 3.0, 0.0, 0.7))
+	if gear < 0: rs = maxf(-wheels[2].sx, -wheels[3].sx)
+	if tc_level > 0 and gear != 0 and speed > 1.5 and handbrake < 0.3: var allow := 0.13 if tc_level == 1 else 0.085; tc_cut = clampf((rs - allow) * (5.0 if tc_level == 1 else 9.0), 0.0, 0.85)
+	var slide := 0.21 if tc_level == 2 else 0.62      # Sport lets the car drift
+	if stability and speed > 9.0 and absf(beta) > slide and handbrake < 0.2: tc_cut = maxf(tc_cut, clampf((absf(beta) - slide) * 3.0, 0.0, 0.7))
 	var et := thr * (1.0 - tc_cut)
 	if shift_t > 0.0:
 		et = 0.0
@@ -145,6 +147,7 @@ func _physics_process(dt: float) -> void:
 		else:
 			cap = CLUTCH_MAX * smoothstep(1300.0, 6600.0, rpm)
 			if in_rpm > 1150.0 and absf(rpm - in_rpm) < 900.0: cap = CLUTCH_MAX
+			elif in_rpm > 1500.0 and rpm < in_rpm: cap = maxf(cap, CLUTCH_MAX * 0.4)      # take up drive again after the clutch was open
 			if in_rpm < 1000.0 and thr < 0.05: cap = 0.0
 			cap *= 1.0 - clampf(clutch, 0.0, 1.0)
 		if handbrake > 0.5 and not manual_clutch: cap *= 0.0 if in_rpm < 2600.0 else 0.25
