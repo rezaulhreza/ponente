@@ -3,7 +3,7 @@ import numpy as np, json, os, sys, cv2
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf, gaussian_filter1d as g1, map_coordinates
 from scipy.spatial import cKDTree
 import track
-PREVIEW=os.environ.get("CORNICHE_PREVIEW","/tmp"); OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','world'); os.makedirs(OUT,exist_ok=True)
+PREVIEW=os.environ.get("PONENTE_PREVIEW","/tmp"); OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','world'); os.makedirs(OUT,exist_ok=True)
 N=2049; H=1024.0; rng=np.random.default_rng(7)
 ax=np.arange(N)-H; X,Z=np.meshgrid(ax,ax)            # [row=z, col=x]
 def noise(x,z,scale,seed):

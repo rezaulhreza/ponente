@@ -40,4 +40,4 @@ for i,q in enumerate(tiles):
     f=f/np.maximum(f[...,6:],1e-4); y,x=divmod(i,4); A[y*T:y*T+T,x*T:x*T+T,:3]=f[...,:3]; A[y*T:y*T+T,x*T:x*T+T,3]=al
     n=f[...,3:6]; n/=np.maximum(np.linalg.norm(n,axis=2,keepdims=True),1e-4); Nn[y*T:y*T+T,x*T:x*T+T]=n*.5+.5
 cv2.imwrite(f'{out}/foliage_a.png',np.clip(A*255,0,255).astype(np.uint8)); cv2.imwrite(f'{out}/foliage_n.png',np.clip(cv2.resize(Nn,(2048,2048),interpolation=cv2.INTER_AREA)*255,0,255).astype(np.uint8))
-p=A[...,:3]*A[...,3:]+np.array([.8,.7,.55])*(1-A[...,3:]); cv2.imwrite(os.environ.get('CORNICHE_PREVIEW','/tmp')+'/atlas.jpg',cv2.resize(np.clip(p*255,0,255).astype(np.uint8),(1200,1200),interpolation=cv2.INTER_AREA))
+p=A[...,:3]*A[...,3:]+np.array([.8,.7,.55])*(1-A[...,3:]); cv2.imwrite(os.environ.get('PONENTE_PREVIEW','/tmp')+'/atlas.jpg',cv2.resize(np.clip(p*255,0,255).astype(np.uint8),(1200,1200),interpolation=cv2.INTER_AREA))

@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
-PREVIEW = __import__("os").environ.get("CORNICHE_PREVIEW", "/tmp")
+PREVIEW = __import__("os").environ.get("PONENTE_PREVIEW", "/tmp")
 DS = 2.0
 # x (east), z (south), y (height).  Sea lies west and south, and an inlet cuts in from the north-west.
 CP = np.array([
