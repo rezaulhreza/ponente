@@ -1,9 +1,11 @@
 class_name Hud extends Control
 # Minimal instruments: rev arc, gear and speed bottom right, lap times top left. Everything else appears only when needed.
-var game: Node; var f: Font; var fm: Font; var msg := ""; var msg_t := 0.0; var ban := []; var ban_t := 0.0; var shown_rpm := 0.0; var redraw := 0.0
-const INK := Color(0.96, 0.96, 0.94); const DIM := Color(0.96, 0.96, 0.94, 0.55); const HOT := Color(0.98, 0.30, 0.10); const GOOD := Color(0.45, 0.86, 0.50); const SH := Color(0, 0, 0, 0.42)
+var game: Node; var f: Font; var fm: Font; var msg := ""; var msg_t := 0.0; var ban := []; var ban_t := 0.0; var shown_rpm := 0.0; var shade: GradientTexture2D
+const INK := Color(0.96, 0.96, 0.94); const DIM := Color(0.96, 0.96, 0.94, 0.72); const HOT := Color(0.98, 0.30, 0.10); const GOOD := Color(0.45, 0.86, 0.50); const SH := Color(0, 0, 0, 0.42)
 static func clock(t: float) -> String: return "%d:%06.3f" % [int(t / 60.0), fmod(t, 60.0)] if t > 0.0 else "-:--.---"
-func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; f = load("res://assets/fonts/BarlowCondensed-SemiBold.ttf"); fm = load("res://assets/fonts/BarlowCondensed-Medium.ttf")
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; f = load("res://assets/fonts/BarlowCondensed-SemiBold.ttf"); fm = load("res://assets/fonts/BarlowCondensed-Medium.ttf")
+	var g := Gradient.new(); g.colors = [Color(0.02, 0.025, 0.03, 0.62), Color(0.02, 0.025, 0.03, 0.0)]; shade = GradientTexture2D.new(); shade.gradient = g; shade.fill = GradientTexture2D.FILL_RADIAL; shade.fill_from = Vector2(0.5, 0.5); shade.fill_to = Vector2(1.0, 0.5)
 func toast(s: String, t := 2.0) -> void: msg = s; msg_t = t
 func banner(a: String, b: String, c: String) -> void: ban = [a, b, c]; ban_t = 5.0
 func _process(dt: float) -> void: msg_t -= dt; ban_t -= dt; shown_rpm = lerpf(shown_rpm, game.car.rpm, 1.0 - exp(-dt * 30.0)); queue_redraw()
@@ -21,6 +23,7 @@ func _draw() -> void:
 	if not car.automatic: _t(c + Vector2(36, -30), "M", 18, DIM, 0, fm)
 	var y := 62.0
 	if game.timed:
+		draw_texture_rect(shade, Rect2(-260, -170, 760, 480), false)
 		_t(Vector2(44, y), clock(game.lap_t) if game.running else "0:00.000", 50, INK); _t(Vector2(44, y + 30), "Best  " + clock(game.best), 22, DIM, 0, fm)
 		if game.last_lap > 0.0: _t(Vector2(44, y + 56), "Last  " + clock(game.last_lap), 22, DIM, 0, fm)
 		if game.running and not is_nan(game.delta): _t(Vector2(232, y - 4), "%+.2f" % game.delta, 30, GOOD if game.delta < 0.0 else HOT)

@@ -14,6 +14,7 @@ func _ready() -> void:
 	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.3; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_light_color = Color(0.80, 0.70, 0.64); env.fog_light_energy = 0.75; env.fog_density = 0.00034; env.fog_sun_scatter = 0.22; env.fog_aerial_perspective = 0.55; env.fog_sky_affect = 0.12; env.fog_height = 6.0; env.fog_height_density = 0.004
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.08; env.adjustment_saturation = 1.12
+	_sign()
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	var sea := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(26000, 26000); pm.subdivide_width = 16; pm.subdivide_depth = 16; sea.mesh = pm; sea.material_override = Mats.shader_mat("ocean", {waves = Mats.tex("ocean_n"), sea = load("res://world/sea.png"), noise_t = Mats.tex("noise")}); sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(sea)
 func at(s: float) -> Dictionary:
@@ -35,3 +36,9 @@ func nearest(p: Vector3, hint := -1) -> int:
 func locate(p: Vector3, hint := -1) -> Dictionary:
 	var i := nearest(p, hint); var a := i * cols; var d := p - Vector3(road[a], road[a + 1], road[a + 2]); var tx := road[a + 3]; var tz := road[a + 4]
 	return {i = i, s = fposmod(i * ds + d.x * tx + d.z * tz, length), lat = -d.x * tz + d.z * tx, dy = d.y, tunnel = road[a + 9] > 0.5}
+func _sign() -> void:      # name on both faces of the start gantry
+	var a := at(0.0); var up := Vector3.UP; var m := StandardMaterial3D.new(); m.albedo_color = Color(0.86, 0.86, 0.83); m.roughness = 0.6
+	for side in [1.0, -1.0]:
+		var t := TextMesh.new(); t.text = "PONENTE"; t.font = load("res://assets/fonts/BarlowCondensed-SemiBold.ttf"); t.font_size = 64; t.pixel_size = 0.0118; t.depth = 0.03; t.material = m
+		var i := MeshInstance3D.new(); i.mesh = t; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(i)
+		var d: Vector3 = Vector3(a.dir.x, 0, a.dir.z).normalized() * side; i.global_transform = Transform3D(Basis(d.cross(up), up, -d), a.pos + up * 5.95 - d * 0.18)
