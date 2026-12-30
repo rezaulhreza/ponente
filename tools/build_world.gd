@@ -65,7 +65,7 @@ func go() -> void:
 	var road_a := FileAccess.get_file_as_bytes("res://world/road.bin").to_float32_array(); var nc := int(info.cols); var nr := int(info.n)
 	var veg := Node3D.new(); veg.name = "Vegetation"
 	var leafp := {alb = load("res://assets/foliage/foliage_a.png"), nrm = load("res://assets/foliage/foliage_n.png"), light_map = load("res://world/light.png")}
-	var tints := {pine = [Color(0.92, 1.0, 0.62), Color(1.12, 1.08, 0.72), 0.55], oak = [Color(0.92, 0.95, 0.72), Color(1.2, 1.12, 0.86), 0.9], cypress = [Color(0.50, 0.60, 0.40), Color(0.64, 0.70, 0.44), 0.4], shrub = [Color(0.86, 0.90, 0.60), Color(1.25, 1.08, 0.72), 0.8], grass = [Color(1.25, 1.05, 0.58), Color(1.55, 1.25, 0.72), 1.0]}
+	var tints := {pine = [Color(1.05, 1.22, 0.80), Color(1.38, 1.42, 0.95), 0.7], oak = [Color(0.98, 1.08, 0.92), Color(1.3, 1.32, 1.1), 0.9], cypress = [Color(0.50, 0.60, 0.40), Color(0.64, 0.70, 0.44), 0.4], shrub = [Color(0.86, 0.90, 0.60), Color(1.25, 1.08, 0.72), 0.8], grass = [Color(0.95, 1.08, 0.62), Color(1.30, 1.28, 0.80), 1.0]}
 	for kind in ["pine", "oak", "cypress", "shrub", "grass"]:
 		var d := FileAccess.get_file_as_bytes("res://world/use_%s.bin" % kind).to_float32_array(); var cnt := d.size() / 6; var nvar: int = {pine = 3, oak = 2, cypress = 2, shrub = 6, grass = 2}[kind]
 		var lods: Array = {pine = [[0, 0, 75, 64], [1, 75, 230, 128], [2, 230, 4000, 512]], oak = [[0, 0, 65, 64], [1, 65, 200, 128], [2, 200, 4000, 512]], cypress = [[0, 0, 70, 128], [1, 70, 220, 128], [2, 220, 4000, 512]], shrub = [[0, 0, 55, 64], [1, 55, 330, 128]], grass = [[0, 0, 62, 32]]}[kind]
@@ -76,7 +76,7 @@ func go() -> void:
 				if not cells.has(key): cells[key] = PackedInt32Array()
 				cells[key].append(i)
 			var lm := Mats.shader_mat("foliage", leafp.merged({lo = L[1], hi = L[2], tint_a = tints[kind][0], tint_b = tints[kind][1], trans = tints[kind][2], sway = 1.0 if kind != "grass" else 0.8, ground_blend = 10.0 if kind in ["grass"] or (kind == "shrub" and L[0] == 1) else 0.0}))
-			var bm := Mats.shader_mat("bark", {alb = Mats.tex("pine_bark_d"), nrm = Mats.tex("pine_bark_n"), light_map = leafp.light_map, lo = L[1], hi = L[2], tint = Color(1.05, 0.86, 0.72) if kind == "pine" else Color(0.72, 0.68, 0.62)})
+			var bm := Mats.shader_mat("bark", {alb = Mats.tex("pine_bark_d"), nrm = Mats.tex("pine_bark_n"), light_map = leafp.light_map, lo = L[1], hi = L[2], tint = Color(0.86, 0.80, 0.76) if kind == "pine" else Color(0.72, 0.68, 0.62)})
 			var over := {}
 			for v in nvar:
 				var src: Mesh = foliage["%s%d_LOD%d" % [kind, v, L[0]]]; var m2: ArrayMesh = src.duplicate()

@@ -24,7 +24,7 @@ def clump(names,k,sc,spread,seed,up=False):
         a=r.uniform(-32,32) if up else r.uniform(0,360); t=i/k; rad=spread*(1-t*.7)*np.sqrt(r.random()); th=r.uniform(0,6.28)
         it.append(xf(L[names[i%len(names)]],a,sc*r.uniform(.85,1.15),rad*np.cos(th),rad*np.sin(th),r.random()<.5,.55+.45*t))
     return comp(it)
-tiles=[clump(['pine3'],9,.72,.27,1),clump(['pine0','pine1','pine2'],8,.62,.25,2),clump(['oak1'],8,.62,.25,3),clump(['oak1'],10,.5,.31,4),
+tiles=[clump(['pine3'],9,.50,.36,1),clump(['pine3','pine0','pine3','pine1'],10,.46,.36,2),clump(['oak1'],9,.44,.34,3),clump(['oak1'],11,.38,.36,4),
  clump(['fir0','fir1'],9,.7,.2,5,True),clump(['fir1','fir0'],8,.62,.24,6,True),L['shrub0'],L['shrub1'],
  L['shrub2'],L['shrub3'],L['shrub4'],L['shrub5'],L['shrub6'],
  comp([xf(L['grass0' if i%2 else 'grass1'],0,.8,x,.12,i%3==0,.75+.25*i/7) for i,x in enumerate((-.3,.3,-.18,.2,-.05,.1,0))]),

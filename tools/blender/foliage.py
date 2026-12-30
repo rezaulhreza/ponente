@@ -34,7 +34,7 @@ def pine(v,lod):
         a=2*math.pi*i/nb+r.uniform(-.3,.3); t=r.uniform(fk/H,.95); e=np.array([lean[0]+math.cos(a)*R*.72*r.uniform(.7,1.05),H-1.3+r.uniform(-.5,.3),lean[1]+math.sin(a)*R*.72]); b=sp(t)
         if lod==0: m=(b+e)/2+np.array([0,-.45,0]); p.tube([b,(b+m)/2+np.array([0,-.12,0]),m,e],[.13,.10,.075,.03],5)
         elif lod==1 and i%2==0: p.tube([b,e],[.11,.03],3)
-    n=[78,34,11][lod]; sz=[2.7,3.7,5.6][lod]; cc=np.array([lean[0],H-2.0,lean[1]]); g=2.399963
+    n=[120,46,13][lod]; sz=[2.35,3.6,5.6][lod]; cc=np.array([lean[0],H-2.0,lean[1]]); g=2.399963
     sph=lambda q:np.array([(q[0]-cc[0])/R*1.1,.55+max(0,(q[1]-cc[1]))*.35,(q[2]-cc[2])/R*1.1])
     ao=lambda q:float(np.clip(.38+.62*(q[1]-(H-2.8))/2.6,.3,1))
     for i in range(n):
@@ -48,7 +48,7 @@ def oak(v,lod):
     ns=[6,4,2][lod]; tw=lambda t:np.array([.35*math.sin(t*3+v),t*H*.5,.3*math.cos(t*2.6)-.3]); p.tube([tw(t)-np.array([0,.3*(t==0),0]) for t in np.linspace(0,1,ns)],[.34-.14*t+.12*(t==0) for t in np.linspace(0,1,ns)],[9,5,3][lod])
     if lod<2:
         for c,q in bl: b=tw(.72); p.tube([b,(b+c)/2+r.normal(size=3)*.2,c],[.14,.09,.03],[5,3][lod])
-    n=[15,6,2][lod]; sz=[1.75,2.6,4.1][lod]; cen=np.array([0,H*.55,0]); sph=lambda q:(q-cen)*np.array([1,1.1,1])+np.array([0,.6,0]); ao=lambda q:float(np.clip(.3+.7*(q[1]-H*.32)/(H*.55),.28,1))
+    n=[24,8,2][lod]; sz=[1.6,2.6,4.1][lod]; cen=np.array([0,H*.55,0]); sph=lambda q:(q-cen)*np.array([1,1.1,1])+np.array([0,.6,0]); ao=lambda q:float(np.clip(.3+.7*(q[1]-H*.32)/(H*.55),.28,1))
     for c,q in bl:
         for i in range(n):
             d=rv3(r); d[1]=abs(d[1])*.9-.25; d/=np.linalg.norm(d); o=c+d*q*[.82,.72,.35][lod]*np.array([1,.8,1]); k=sz*r.uniform(.8,1.2); p.card(o,d+r.normal(size=3)*.35,rv3(r),k,k,int(r.integers(2,4)),sph,ao,.45,r.random(),.8,r.random()<.5,.14)
@@ -73,7 +73,7 @@ def grass(v,tl,w,h,k):
 for l in range(3):
     for v in range(3): pine(v,l)
     for v in range(2): oak(v,l); cypress(v,l)
-for l in range(2): shrub(0,(6,12),l); shrub(1,(7,),l); shrub(2,(9,15),l); shrub(3,(10,11),l); shrub(4,(12,15),l); shrub(5,(8,12),l)
+for l in range(2): shrub(0,(6,12),l); shrub(1,(7,),l); shrub(2,(9,15),l); shrub(3,(7,9),l); shrub(4,(12,15),l); shrub(5,(8,12),l)
 grass(0,13,.95,.62,3); grass(1,14,.95,.85,2)
 if True:
     bpy.ops.wm.save_as_mainfile(filepath=f'{ROOT}/art/foliage.blend',compress=True)
