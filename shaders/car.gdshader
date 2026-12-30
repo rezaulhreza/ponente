@@ -35,6 +35,7 @@ void fragment() {
 	c = mix(c, vec3(0.20, 0.155, 0.11), d * 0.75); r = mix(r, 0.9, d);
 	ALBEDO = c; METALLIC = metal * (1.0 - d); ROUGHNESS = r; SPECULAR = spec; NORMAL = n;
 	if (nd > 0.0) { NORMAL_MAP = texture(nmap, UV * nscale).xyz; NORMAL_MAP_DEPTH = nd; }
+	if (metal > 0.9) { vec3 R = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz; ALBEDO *= mix(vec3(0.17, 0.16, 0.13), vec3(1.0), smoothstep(-0.10, 0.06, R.y + (texture(noise_t, R.xz * 0.7).r - 0.5) * 0.10)); }      // the road and hills block the lower sky
 	v_coat = coat * (1.0 - d); CLEARCOAT = v_coat; CLEARCOAT_ROUGHNESS = 0.04;
 	float sky = mix(car_light.y, car_light.y * 0.8, inside);
 	AO = ao * mix(sky, 0.10, step(0.001, car_light.z)); AO_LIGHT_AFFECT = 0.25; v_vis = car_light.x; v_trans = 0.0;

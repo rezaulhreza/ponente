@@ -2,7 +2,7 @@ class_name CarVisual extends Node3D
 # The visible car: materials, wheels, steering wheel, lamps, live instrument panel and the light that reaches it.
 const PAINTS := [["Rosso", Color(0.52, 0.010, 0.008), Color(0.20, 0.0, 0.004)], ["Ponente blue", Color(0.012, 0.060, 0.155), Color(0.0, 0.012, 0.05)], ["Argento", Color(0.46, 0.47, 0.47), Color(0.16, 0.17, 0.18)], ["Verde", Color(0.012, 0.075, 0.040), Color(0.0, 0.02, 0.012)]]
 var car: Car; var model: Node3D; var wheels: Array[Node3D] = []; var cals: Array[Node3D] = []; var spins := [0.0, 0.0, 0.0, 0.0]; var defl := [0.0, 0.0, 0.0, 0.0]; var sw: Node3D; var sw_basis: Basis; var axis := Vector3.BACK
-var mats := {}; var light_img: Image; var lamp: Array[SpotLight3D] = []; var cl := Vector4(1, 1, 0, 0.5); var gauge: Gauge; var gauge_vp: SubViewport; var sw_angle := 0.0; var brake_glow := 0.0; var dirt := 0.35; var paint: ShaderMaterial; var brake_mat: ShaderMaterial; var wheel_turns := 900.0
+var mats := {}; var light_img: Image; var lamp: Array[SpotLight3D] = []; var cl := Vector4(1, 1, 0, 0.5); var gauge: Gauge; var gauge_vp: SubViewport; var sw_angle := 0.0; var brake_glow := 0.0; var dirt := 0.35; var paint: ShaderMaterial; var contact: MeshInstance3D; var brake_mat: ShaderMaterial; var wheel_turns := 900.0
 
 static func m(p: Dictionary) -> ShaderMaterial:
 	var q := {ao_t = load("res://assets/car/ao.png"), flake_t = load("res://assets/car/flake_n.png"), noise_t = Mats.tex("noise")}; q.merge(p); return Mats.shader_mat("car", q)
@@ -60,6 +60,7 @@ func _ready() -> void:
 	if light_img.is_compressed(): light_img.decompress()
 	for x in [-0.66, 0.66]:
 		var s := SpotLight3D.new(); s.position = Vector3(x, 0.62, -2.30); s.rotation_degrees = Vector3(-3.0, 0, 0); s.spot_range = 48.0; s.spot_angle = 27.0; s.spot_angle_attenuation = 1.4; s.light_color = Color(1.0, 0.93, 0.82); s.light_energy = 0.0; s.visible = false; s.distance_fade_enabled = false; add_child(s); lamp.append(s)
+	var pl := PlaneMesh.new(); pl.size = Vector2(2.9, 5.3); pl.subdivide_depth = 6; contact = MeshInstance3D.new(); contact.mesh = pl; contact.material_override = Mats.shader_mat("contact", {}); contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; contact.position.z = (Car.FZ + Car.RZ) * 0.5 - 0.05; add_child(contact)
 func set_paint(i: int) -> void: paint.set_shader_parameter("col", PAINTS[i][1]); paint.set_shader_parameter("edge_col", PAINTS[i][2])
 func light_at(p: Vector3) -> Vector2:
 	var s := light_img.get_width(); var c := light_img.get_pixel(clampi(int((p.x + 1024.0) / 2048.0 * s), 0, s - 1), clampi(int((p.z + 1024.0) / 2048.0 * s), 0, s - 1)); return Vector2(c.r, c.g)
@@ -68,6 +69,9 @@ func _process(dt: float) -> void:
 	for i in 4:
 		var w := car.wheels[i]; spins[i] = fposmod(spins[i] + w.omega * dt, TAU); defl[i] = lerpf(defl[i], clampf(w.defl, -0.10, 0.075), 1.0 - exp(-dt * 40.0)); var h: Vector3 = Car.HUB[i] + Vector3(0, defl[i], 0); var st := Basis(Vector3.UP, -w.steer); var camber := Basis(Vector3.BACK, (0.018 if i % 2 == 0 else -0.018) * -1.0)
 		wheels[i].transform = Transform3D(st * camber * Basis(Vector3.RIGHT, -spins[i]), h); cals[i].transform = Transform3D(st * camber, h)
+	var w4 := car.wheels; contact.visible = w4[0].hit and w4[1].hit and w4[2].hit and w4[3].hit
+	if contact.visible:      # lie on the plane through the four tyre contacts, in car space
+		var yf: float = Car.HUB[0].y + (defl[0] + defl[1]) * 0.5; var yr: float = Car.HUB[2].y + (defl[2] + defl[3]) * 0.5; contact.rotation = Vector3(atan2(yf - yr, Car.WB), 0, atan2((defl[1] - defl[0] + defl[3] - defl[2]) * 0.5, 1.65)); contact.position.y = (yf + yr) * 0.5 - Car.RADIUS + 0.012
 	var want := car.steer / Car.MAX_STEER * deg_to_rad(wheel_turns * 0.5) if car.wheel_steer else car.steer / Car.MAX_STEER * deg_to_rad(330.0)
 	sw_angle = lerpf(sw_angle, want, 1.0 - exp(-dt * 30.0)); sw.basis = Basis(axis, -sw_angle) * sw_basis
 	var p := global_position; var l := light_at(p); var tun: bool = car.where.get("tunnel", false); var tgt := Vector4(l.x, l.y, 0.0, dirt)
