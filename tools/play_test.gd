@@ -1,13 +1,13 @@
 extends Node
 # Automated look at the real game. Added by play_test.tscn: -- <out dir> <script>, for example "menu@2 timed@0 wait@6 shot:a@0 cam@0 shot:b@1 quit@0"
-var game: Node; var ft := PackedFloat32Array(); var gt := PackedFloat32Array(); var measuring := false
-func _ready() -> void: OS.set_environment("PONENTE_TEST", "1"); game = load("res://main.tscn").instantiate(); add_child(game); RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true); process_mode = PROCESS_MODE_ALWAYS; run.call_deferred()
+var game: Node; var ft := PackedFloat32Array(); var measuring := false
+func _ready() -> void: OS.set_environment("PONENTE_TEST", "1"); game = load("res://main.tscn").instantiate(); add_child(game); process_mode = PROCESS_MODE_ALWAYS; run.call_deferred()
 func _process(dt: float) -> void:
-	if measuring: ft.append(dt * 1000.0); gt.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
+	if measuring: ft.append(dt * 1000.0)
 func stat(n: String) -> void:
-	var a := ft.duplicate(); a.sort(); var g := gt.duplicate(); g.sort(); var k := a.size()
-	if k > 10: print("PERF %s frames %d avg %.1f ms (%.0f fps) p95 %.1f p99 %.1f max %.1f | gpu median %.1f p95 %.1f | draws %d tris %d scale %.2f win %s" % [n, k, Array(a).reduce(func(x, y): return x + y) / k, 1000.0 * k / Array(a).reduce(func(x, y): return x + y), a[int(k * .95)], a[int(k * .99)], a[-1], g[k / 2], g[int(k * .95)], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), get_viewport().scaling_3d_scale, DisplayServer.window_get_size()])
-	ft.clear(); gt.clear()
+	var a := ft.duplicate(); a.sort(); var k := a.size()
+	if k > 10: print("CPU process %.1f ms physics tick %.1f ms render cpu %.1f gpu %.1f" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.viewport_get_measured_render_time_cpu(game.view.get_viewport_rid()), RenderingServer.viewport_get_measured_render_time_gpu(game.view.get_viewport_rid())]); print("PERF %s frames %d p5 %.1f median %.1f avg %.1f ms (%.0f fps) p95 %.1f p99 %.1f max %.1f | draws %d tris %d scale %.2f of %s win %s" % [n, k, a[int(k * .05)], a[k / 2], Array(a).reduce(func(x, y): return x + y) / k, 1000.0 * k / Array(a).reduce(func(x, y): return x + y), a[int(k * .95)], a[int(k * .99)], a[-1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), game.view.scaling_3d_scale, game.view.size, DisplayServer.window_get_size()])
+	ft.clear()
 func run() -> void:
 	var a := OS.get_cmdline_user_args(); await get_tree().create_timer(1.0).timeout
 	for c in a.slice(1):
@@ -26,7 +26,17 @@ func run() -> void:
 			"pause": game.pause()
 			"key": var e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(v[1]); e.pressed = v[2] == "1"; Input.parse_input_event(e)
 			"opt": game.opt[v[1]] = str_to_var(v[2]); game.apply()
-			"perf": measuring = true; ft.clear(); gt.clear()
+			"perf": measuring = true; ft.clear(); RenderingServer.viewport_set_measure_render_time(game.view.get_viewport_rid(), true)
 			"stat": stat(v[1])
+			"hide":
+				for m in game.world.get_child(3).get_children():
+					if str(m.name).begins_with(v[1]): m.visible = false
+			"noshade":
+				for m in game.world.get_child(3).get_children():
+					if str(m.name).begins_with(v[1]): m.cast_shadow = 0
+			"gd":
+				var x := Expression.new(); var code := ":".join(v.slice(1))
+				if x.parse(code, ["game", "root", "rs"]) != OK: print("ERROR expr ", x.get_error_text())
+				else: x.execute([game, game.view, RenderingServer], self)
 			"say": print("STATE s %.0f v %.0f km/h gear %d rpm %d beta %.2f lat %.1f lap %.2f best %.2f kind %d" % [game.car.where.get("s", -1), game.car.speed * 3.6, game.car.gear, game.car.rpm, game.car.beta, game.car.where.get("lat", 0), game.lap_t, game.best, Controls.kind])
 	print("QUIT"); get_tree().quit()
