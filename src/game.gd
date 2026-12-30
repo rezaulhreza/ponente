@@ -1,17 +1,19 @@
 extends Node3D
 # Entry point: builds the world, the car and the interface, and runs menu, free drive and timed laps.
 enum { MENU, DRIVE, PAUSE }
-const SAVE := "user://ponente.cfg"; const START_BACK := 22.0; const MENU_S := 200.0; const CHECKS := 9; const DS := 20.0
-var world: World; var car: Car; var vis: CarVisual; var rig: CameraRig; var fx: Effects; var snd: CarAudio; var hud: Hud; var menu: Menu; var pilot: Autopilot; var state := MENU; var timed := true; var demo := false
+static var SAVE := "user://test_ponente.cfg" if OS.has_environment("PONENTE_TEST") else "user://ponente.cfg"; const START_BACK := 22.0; const MENU_S := 200.0; const CHECKS := 9; const DS := 20.0
+var view: SubViewport; var world: World; var car: Car; var vis: CarVisual; var rig: CameraRig; var fx: Effects; var snd: CarAudio; var hud: Hud; var menu: Menu; var pilot: Autopilot; var state := MENU; var timed := true; var demo := false
 var opt := {automatic = true, abs = true, tc = 1, stability = true, steer_help = 0.55, mph = false, camera = 0, fov = 1.0, paint = 0, quality = 1, fullscreen = true, vsync = true, vol_master = 0.9, vol_car = 0.9, vol_tyres = 0.85, vol_world = 0.8, reduce_motion = false, hud = true, show_fps = false}
 var best := 0.0; var best_split := PackedFloat32Array(); var lap_t := 0.0; var last_lap := 0.0; var lap_n := 0; var running := false; var split := PackedFloat32Array(); var next_check := 0; var last_s := 0.0; var delta := NAN; var clean := true; var wrong := 0.0; var off_t := 0.0; var fade: ColorRect; var hold_rumble := 0.0; var trig_mode := ""; var top_speed := 0.0
 func _ready() -> void:
-	process_mode = PROCESS_MODE_ALWAYS; _load(); CarAudio.setup_buses(); world = World.new(); world.process_mode = PROCESS_MODE_PAUSABLE; add_child(world)
-	car = Car.new(); car.world = world; car.process_mode = PROCESS_MODE_PAUSABLE; add_child(car); vis = CarVisual.new(); vis.car = car; car.add_child(vis); rig = CameraRig.new(); rig.car = car; add_child(rig); rig.current = true
-	fx = Effects.new(); fx.car = car; fx.process_mode = PROCESS_MODE_PAUSABLE; add_child(fx); snd = CarAudio.new(); snd.car = car; snd.cam = rig; add_child(snd); pilot = Autopilot.new(car, world, 0.92)
-	var ui := CanvasLayer.new(); add_child(ui); hud = Hud.new(); hud.game = self; ui.add_child(hud); menu = Menu.new(); menu.game = self; ui.add_child(menu); fade = ColorRect.new(); fade.color = Color(0, 0, 0, 1); fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(fade)
+	process_mode = PROCESS_MODE_ALWAYS; _load(); CarAudio.setup_buses(); 
+	view = SubViewport.new(); view.audio_listener_enable_3d = true; view.render_target_update_mode = SubViewport.UPDATE_ALWAYS; view.handle_input_locally = false; add_child(view); get_tree().root.disable_3d = true
+	world = World.new(); world.process_mode = PROCESS_MODE_PAUSABLE; view.add_child(world)
+	car = Car.new(); car.world = world; car.process_mode = PROCESS_MODE_PAUSABLE; view.add_child(car); vis = CarVisual.new(); vis.car = car; car.add_child(vis); rig = CameraRig.new(); rig.car = car; view.add_child(rig); rig.current = true
+	fx = Effects.new(); fx.car = car; fx.process_mode = PROCESS_MODE_PAUSABLE; view.add_child(fx); snd = CarAudio.new(); snd.car = car; snd.cam = rig; view.add_child(snd); pilot = Autopilot.new(car, world, 0.92)
+	var pic := TextureRect.new(); pic.texture = view.get_texture(); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); pic.mouse_filter = Control.MOUSE_FILTER_IGNORE; var ui := CanvasLayer.new(); add_child(ui); ui.add_child(pic); hud = Hud.new(); hud.game = self; ui.add_child(hud); menu = Menu.new(); menu.game = self; ui.add_child(menu); fade = ColorRect.new(); fade.color = Color(0, 0, 0, 1); fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); fade.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(fade)
 	car.impact.connect(_impact); car.shifted.connect(func(_g, _u): _rumble(0.0, 0.35, 0.05)); Controls.action.connect(_action); Controls.device_changed.connect(_device)
-	get_tree().root.focus_exited.connect(_unfocus)
+	get_tree().root.focus_exited.connect(_unfocus); get_tree().root.size_changed.connect(func(): Quality.apply(view, world, opt.quality))
 	apply(); to_menu()
 func _device(n: String) -> void:
 	menu.refresh_hint()
@@ -30,7 +32,7 @@ func save() -> void:
 func apply() -> void:
 	car.automatic = opt.automatic; car.abs_on = opt.abs; car.tc_level = opt.tc; car.stability = opt.stability; car.steer_help = opt.steer_help; rig.fov_scale = opt.fov; rig.reduce_motion = opt.reduce_motion; vis.set_paint(opt.paint); vis.wheel_turns = Controls.cfg.wheel_lock
 	for v in [["Master", "vol_master"], ["Car", "vol_car"], ["Tyres", "vol_tyres"], ["World", "vol_world"]]: CarAudio.volume(v[0], opt[v[1]])
-	Quality.apply(get_viewport(), world, opt.quality); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
+	Quality.apply(view, world, opt.quality); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if opt.vsync else DisplayServer.VSYNC_DISABLED)
 	if not OS.has_environment("PONENTE_TEST"):
 		var m := DisplayServer.WINDOW_MODE_FULLSCREEN if opt.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != m: DisplayServer.window_set_mode(m)
@@ -121,6 +123,8 @@ func _hands(dt: float) -> void:
 		else: f.call("trigger", 0, 1, 0.12, clampf(0.25 + car.brake * 0.35, 0.0, 0.7) * k, 0.0)
 		if car.tc_cut > 0.05: f.call("trigger", 1, 3, 0.2, clampf(car.tc_cut + 0.2, 0.0, 0.6) * k, 0.15)
 		else: f.call("trigger", 1, 1, 0.05, 0.12 * k, 0.0)
-func _process(dt: float) -> void: fade.color.a = move_toward(fade.color.a, 0.0, dt * 2.6)
+func _process(dt: float) -> void:
+	if state == DRIVE and opt.vsync: Quality.guard(view, dt)
+	fade.color.a = move_toward(fade.color.a, 0.0, dt * 2.6)
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: _quiet_hands(); save(); Controls.save_cfg()

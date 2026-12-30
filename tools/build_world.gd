@@ -14,7 +14,7 @@ func arr(b: PackedByteArray, off: int, n: int) -> PackedByteArray: return b.slic
 func go() -> void:
 	var t0 := Time.get_ticks_msec(); DirAccess.make_dir_recursive_absolute("res://world/scene")
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://world/world.json")); var idx: Array = JSON.parse_string(FileAccess.get_file_as_string("res://world/mesh.json")); var blob := FileAccess.get_file_as_bytes("res://world/mesh.bin")
-	var tmat := Mats.terrain(); var fmat := Mats.terrain(true); var rmat := Mats.road(info.length)
+	var tmat := Mats.terrain(); var fmat := Mats.terrain(true); var hmat := Mats.terrain(false, true); var rmat := Mats.road(info.length)
 	var terrain := Node3D.new(); terrain.name = "Terrain"; var road := Node3D.new(); road.name = "Road"; var col := Node3D.new(); col.name = "Collision"
 	var bodies := {}
 	for k in ["terrain", "road", "col_stone", "col_steel", "solid", "tree"]:
@@ -38,12 +38,19 @@ func go() -> void:
 		elif e.kind == "far": mi.material_override = fmat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; terrain.add_child(mi)
 		else: mi.material_override = rmat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; road.add_child(mi)
 	# height field, with holes at the tunnel mouths
-	var N: int = info.N; var hd := FileAccess.get_file_as_bytes("res://world/height.bin").to_float32_array(); var hole := FileAccess.get_file_as_bytes("res://world/hole.bin"); var holes := 0
+	var N: int = info.N; var hd := FileAccess.get_file_as_bytes("res://world/height.bin").to_float32_array(); var hole := FileAccess.get_file_as_bytes("res://world/hole.bin"); var holes := 0; var mouths: Array[Vector2] = []
 	for i in hole.size():
 		if hole[i]:
 			for b in 8:
-				if hole[i] & (128 >> b): var q := i * 8 + b; if q < hd.size(): hd[q] = NAN; holes += 1
+				if hole[i] & (128 >> b): var q := i * 8 + b; if q < hd.size(): hd[q] = NAN; holes += 1; mouths.append(Vector2(q % N, q / N) * (2048.0 / (N - 1)) - Vector2(1024, 1024))
 	var hs := HeightMapShape3D.new(); hs.map_width = N; hs.map_depth = N; hs.map_data = hd; var hc := CollisionShape3D.new(); hc.shape = hs; hc.name = "height"; bodies.terrain.add_child(hc); print("holes ", holes)
+	var cut := 0
+	for mi: MeshInstance3D in terrain.get_children():
+		if mi.material_override != tmat: continue
+		var bb := mi.mesh.get_aabb().grow(4.0); var re := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)
+		for h in mouths:
+			if re.has_point(h): mi.material_override = hmat; cut += 1; break
+	print("tiles with tunnel mouths ", cut, " of ", terrain.get_child_count())
 	save(terrain, "terrain"); save(road, "road")
 	# ---- Blender props
 	var props := Node3D.new(); props.name = "Props"

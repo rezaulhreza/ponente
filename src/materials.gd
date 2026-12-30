@@ -13,8 +13,8 @@ static func std(c: Color, rough := 0.6, metal := 0.0, emit := 0.0) -> StandardMa
 	var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = rough; m.metallic = metal
 	if emit > 0.0: m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = emit
 	return m
-static func terrain(far := false) -> ShaderMaterial:
-	return shader_mat("terrain", {far = far, splat = load("res://world/splat.png"), tnormal = load("res://world/tnormal.png"), light_map = load("res://world/light.png"), noise_t = tex("noise"), grass_d = tex("withered_grass_d"), grass_n = tex("withered_grass_n"), turf_d = tex("sparse_grass_d"), forest_d = tex("forest_ground_04_d"), forest_n = tex("forest_ground_04_n"), rock_d = tex("rock_face_03_d"), rock_n = tex("rock_face_03_n"), rock2_d = tex("marble_cliff_03_d"), sand_d = tex("coast_sand_01_d"), gravel_d = tex("sandy_gravel_02_d"), gravel_n = tex("sandy_gravel_02_n")})
+static func terrain(far := false, holes := false) -> ShaderMaterial:
+	return shader_mat("terrain_holes" if holes else "terrain", {far = far, splat = load("res://world/splat.png"), tnormal = load("res://world/tnormal.png"), light_map = load("res://world/light.png"), noise_t = tex("noise"), grass_d = tex("withered_grass_d"), grass_n = tex("withered_grass_n"), turf_d = tex("sparse_grass_d"), forest_d = tex("forest_ground_04_d"), forest_n = tex("forest_ground_04_n"), rock_d = tex("rock_face_03_d"), rock_n = tex("rock_face_03_n"), rock2_d = tex("marble_cliff_03_d"), sand_d = tex("coast_sand_01_d"), gravel_d = tex("sandy_gravel_02_d"), gravel_n = tex("sandy_gravel_02_n")})
 static func road(length: float) -> ShaderMaterial:
 	return shader_mat("road", {track_len = length, light_map = load("res://world/light.png"), noise_t = tex("noise"), fine_d = tex("asphalt_track_d"), fine_n = tex("asphalt_track_n"), worn_d = tex("asphalt_02_d"), worn_n = tex("asphalt_02_n"), gravel_d = tex("sandy_gravel_02_d"), gravel_n = tex("sandy_gravel_02_n")})
 static func by_name(n: String, tunnel := false) -> Material:
