@@ -21,7 +21,7 @@ void fragment() {
 	vec3 na = texture(fine_n, tuv / 2.6).rgb; vec4 nb = texture(worn_n, tuv.yx / 5.2); nb.xy = nb.yx;
 	float wear = smoothstep(0.38, 0.68, n0.g * 0.6 + n1.g * 0.45);
 	float bl = clamp(wear * 0.65 + (b.a - 0.5) * 0.3, 0.0, 0.8);
-	vec3 col = mix(a.rgb * 2.05, b.rgb * 0.66, bl);
+	vec3 col = mix(a.rgb * vec3(1.75, 2.0, 2.05), b.rgb * vec3(0.60, 0.63, 0.64), bl);
 	col *= mix(0.80, 1.18, n1.r * 0.5 + n2.r * 0.3 + n0.r * 0.2);
 	vec3 nm = mix(na, nb.rgb, bl); float rough = mix(0.80, 0.90, bl) + (n2.r - 0.5) * 0.12;
 	// polished tyre tracks and rubber laid through the bends
@@ -48,11 +48,15 @@ void fragment() {
 	float vg = smoothstep(lim - 0.03, lim + 0.05, ax) * (1.0 - hard);
 	vec4 g = texture(gravel_d, tuv / 2.2); vec3 gn = texture(gravel_n, tuv / 2.2).rgb;
 	float dust = smoothstep(half_width - 0.55, half_width + 0.1, ax) * (1.0 - hard) * smoothstep(0.35, 0.65, n2.r * 0.6 + n1.g * 0.4);
-	col = mix(col, g.rgb * 0.62, dust * 0.55 * (1.0 - vg));
-	vec3 vc = mix(g.rgb * vec3(0.86, 0.80, 0.70), g.rgb * vec3(0.62, 0.60, 0.40), smoothstep(0.4, 0.7, n1.g + (ax - half_width - 1.0) * 0.3)) * mix(0.75, 1.15, n2.r);
+	col = mix(col, g.rgb * vec3(0.45, 0.6, 0.7), dust * 0.55 * (1.0 - vg));
+	vec3 vc = mix(g.rgb * vec3(0.66, 0.90, 1.10), g.rgb * vec3(0.42, 0.66, 0.56), smoothstep(0.4, 0.7, n1.g + (ax - half_width - 1.0) * 0.3)) * mix(0.75, 1.15, n2.r);
 	col = mix(col, vc, vg); nm = mix(nm, gn, vg); rough = mix(rough, 0.95, vg);
 	vec2 lm = texture(light_map, world_uv(wp)).rg; float tun = COLOR.g;
 	ALBEDO = col; ROUGHNESS = clamp(rough, 0.3, 1.0); SPECULAR = mix(0.5, 0.25, vg);
 	NORMAL_MAP = vec3(nm.xy, 1.0); NORMAL_MAP_DEPTH = 0.75;
 	AO = mix(lm.g, 0.06, tun); v_vis = lm.r * (1.0 - tun); v_trans = 0.0;
+	if (tun > 0.5) {   // light pools from the lamps every 10 m, baked analytically
+		float z = abs(fract(s / 10.0 + 0.5) - 0.5) * 10.0; float pool = 1.0 / (1.0 + z * z * 0.16) * 0.8 + 0.18;
+		EMISSION = ALBEDO * vec3(1.0, 0.63, 0.32) * pool * 2.1 * (1.0 - 0.35 * ax / half_width);
+	}
 }

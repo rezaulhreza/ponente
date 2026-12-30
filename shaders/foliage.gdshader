@@ -10,6 +10,7 @@ uniform float ground_blend = 0.0;
 uniform vec3 tint_a : source_color = vec3(1.0);
 uniform vec3 tint_b : source_color = vec3(1.0);
 uniform float trans = 0.8;
+uniform float sat = 0.75;
 varying vec3 tint;
 varying float vis0;
 varying float skyo;
@@ -27,9 +28,9 @@ void vertex() {
 }
 void fragment() {
 	vec4 c = texture(alb, UV); vec2 sz = vec2(textureSize(alb, 0)); vec2 dx = dFdx(UV) * sz; vec2 dy = dFdy(UV) * sz; float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))));
-	ALPHA = clamp(c.a * (1.0 + mip * 0.30), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.42;
-	ALBEDO = c.rgb * tint * mix(0.55, 1.12, COLOR.r); ROUGHNESS = 0.72; SPECULAR = 0.22;
+	ALPHA = clamp(c.a * (1.0 + mip * 0.20), 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.42;
+	ALBEDO = mix(vec3(dot(c.rgb, vec3(0.3, 0.6, 0.1))), c.rgb, sat) * tint * mix(0.72, 1.15, COLOR.r); ROUGHNESS = 0.72; SPECULAR = 0.22;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	vec3 n = texture(nrm, UV).rgb * 2.0 - 1.0; NORMAL = normalize(NORMAL + (TANGENT * n.x + BINORMAL * n.y) * 0.38);
-	AO = COLOR.r * skyo; AO_LIGHT_AFFECT = 0.35; v_vis = vis0; v_trans = trans * COLOR.r;
+	AO = mix(0.45, 1.0, COLOR.r) * skyo; AO_LIGHT_AFFECT = 0.35; v_vis = vis0; v_trans = trans * mix(0.5, 1.25, COLOR.r);
 }

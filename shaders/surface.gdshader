@@ -19,4 +19,8 @@ void fragment() {
 	ALBEDO = c.rgb * tint * mix(1.0, mix(0.55, 1.15, g * 0.6 + g2 * 0.4), grime); ROUGHNESS = clamp(n.b, 0.25, 1.0); SPECULAR = 0.35;
 	NORMAL_MAP = vec3(n.xy, 1.0); NORMAL_MAP_DEPTH = nd;
 	AO = n.a * mix(clamp(lm.g + 0.15, 0.0, 1.0), 0.06, tunnel); v_vis = mix(clamp(lm.r + 0.0, 0.0, 1.0), 0.0, tunnel); v_trans = 0.0;
+	if (tunnel > 0.5) {   // light pools from the lamps every 10 m, baked analytically
+		float z = abs(fract(UV.x / 10.0 + 0.5) - 0.5) * 10.0; float pool = 1.0 / (1.0 + z * z * 0.16) * 0.8 + 0.18;
+		EMISSION = ALBEDO * vec3(1.0, 0.63, 0.32) * pool * 1.5;
+	}
 }

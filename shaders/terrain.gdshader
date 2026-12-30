@@ -37,23 +37,23 @@ void fragment() {
 	}
 	float near = 1.0 - smoothstep(60.0, 260.0, dist);
 	// base grassland: straw to olive, driven by broad noise
-	float green = smoothstep(0.36, 0.66, n0.r * 0.35 + n0.g * 0.45 + n1.g * 0.25);
+	float green = smoothstep(0.30, 0.66, n0.r * 0.30 + n0.g * 0.35 + n1.g * 0.25 + n2.r * 0.12);
 	vec4 g0 = texture(grass_d, wp.xz / 2.7); vec4 g1 = texture(turf_d, wp.xz / 3.9);
-	vec3 straw = g0.rgb * vec3(0.92, 0.80, 0.50); vec3 turf = g1.rgb * vec3(1.15, 1.42, 0.95);
+	vec3 straw = g0.rgb * vec3(0.60, 0.74, 0.56); vec3 turf = g1.rgb * vec3(1.25, 1.95, 2.4);
 	float gh = clamp(green * 1.5 - 0.25 + (g1.a - g0.a) * 0.8, 0.0, 1.0);
 	vec3 col = mix(straw, turf, gh);
 	float h = mix(g0.a, g1.a, gh);
 	vec3 nm = texture(grass_n, wp.xz / 2.7).rgb; float rough = 0.95; float spec = 0.25;
-	col *= mix(0.72, 1.22, n1.r * 0.6 + n2.r * 0.4);
+	col *= mix(0.58, 1.34, n1.r * 0.5 + n2.r * 0.5);
 	float w;
 	if (sp.g > 0.01) {
 		vec4 c = texture(forest_d, wp.xz / 3.1); w = smoothstep(0.3, 0.7, sp.g + (c.a - h) * 0.45);
-		col = mix(col, c.rgb * vec3(0.78, 0.74, 0.56), w); h = mix(h, c.a, w); nm = mix(nm, texture(forest_n, wp.xz / 3.1).rgb, w);
+		col = mix(col, c.rgb * vec3(0.70, 0.76, 0.62), w); h = mix(h, c.a, w); nm = mix(nm, texture(forest_n, wp.xz / 3.1).rgb, w);
 	}
 	if (sp.b > 0.01) { vec4 c = texture(sand_d, wp.xz / 4.0); w = smoothstep(0.3, 0.7, sp.b + (c.a - h) * 0.3); col = mix(col, c.rgb * vec3(1.05, 0.98, 0.85), w); h = mix(h, c.a, w); }
 	if (sp.a > 0.01) {
 		vec4 c = texture(gravel_d, wp.xz / 2.2); w = smoothstep(0.35, 0.65, sp.a + (c.a - h) * 0.4 + (n2.r - 0.5) * 0.5);
-		col = mix(col, c.rgb * vec3(0.86, 0.80, 0.70), w); h = mix(h, c.a, w); nm = mix(nm, texture(gravel_n, wp.xz / 2.2).rgb, w);
+		col = mix(col, c.rgb * vec3(0.68, 0.94, 1.15), w); h = mix(h, c.a, w); nm = mix(nm, texture(gravel_n, wp.xz / 2.2).rgb, w);
 	}
 	vec2 dn = (nm.xy * 2.0 - 1.0) * near;
 	vec3 Nd = normalize(N + vec3(dn.x, 0.0, -dn.y) * 0.9);
@@ -63,7 +63,7 @@ void fragment() {
 		vec4 cx = texture(rock_d, wp.zy * vec2(s1, -s1)); vec4 cz = texture(rock_d, wp.xy * vec2(s1, -s1)); vec4 cy = texture(rock2_d, wp.xz * s1);
 		vec4 c = cx * b.x + cz * b.z + cy * b.y;
 		float lay = texture(noise_t, vec2(wp.y / 17.0 + n1.g * 0.35, 0.31)).r;
-		c.rgb *= mix(vec3(0.74, 0.66, 0.58), vec3(1.28, 1.18, 1.02), lay * 0.65 + n1.r * 0.35);
+		c.rgb *= mix(vec3(0.62, 0.72, 0.82), vec3(1.10, 1.36, 1.62), lay * 0.65 + n1.r * 0.35);
 		if (dist > 90.0) { float s2 = 1.0 / 31.0; vec3 m = texture(rock_d, wp.zy * vec2(s2, -s2)).rgb * b.x + texture(rock_d, wp.xy * vec2(s2, -s2)).rgb * b.z + c.rgb * b.y; c.rgb = mix(c.rgb, m * 1.05, smoothstep(90.0, 300.0, dist) * 0.65); }
 		w = smoothstep(0.32, 0.62, sp.r + (c.a - h) * 0.45);
 		vec3 rx = texture(rock_n, wp.zy * vec2(s1, -s1)).rgb * 2.0 - 1.0; vec3 rz = texture(rock_n, wp.xy * vec2(s1, -s1)).rgb * 2.0 - 1.0;
