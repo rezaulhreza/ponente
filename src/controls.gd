@@ -16,7 +16,7 @@ const G29 := {steer_left = [["a", 0, 0.0, -1.0]], steer_right = [["a", 0, 0.0, 1
 const GENERIC := {steer_left = [["a", 0, 0.0, -1.0]], steer_right = [["a", 0, 0.0, 1.0]], throttle = [["a", 2, 1.0, -1.0]], brake = [["a", 3, 1.0, -1.0]], clutch = [["a", 1, 1.0, -1.0]], handbrake = [["b", 0]], shift_up = [["b", 4]], shift_down = [["b", 5]], camera = [["b", 2]], reset = [["b", 3]], pause = [["b", 9]], restart = [["b", 8]], look_back = [["b", 1]]}
 const WHEEL_VID := [0x046d, 0x044f, 0x0eb7, 0x346e, 0x3670, 0x11ff, 0x1fc9, 0x16d0, 0x0483, 0x3416, 0x2433]      # Logitech, Thrustmaster, Fanatec, Moza, Simagic and similar
 const WHEEL_WORDS := ["wheel", "g25", "g27", "g29", "g920", "g923", "driving force", "momo", "t150", "t300", "t248", "t128", "tmx", "tx racing", "ts-pc", "t-gt", "fanatec", "clubsport", "csl", "podium", "moza", "simagic", "simucube", "vrs", "cammus", "racing", "pedal", "shifter", "handbrake"]
-const PATH := "user://controls.cfg"
+static var PATH := "user://test_controls.cfg" if OS.has_environment("PONENTE_TEST") else "user://controls.cfg"
 
 var steer := 0.0; var throttle := 0.0; var brake := 0.0; var clutch := 0.0; var handbrake := 0.0; var look := Vector2.ZERO
 var kind := KEY; var active := -1; var has_clutch := false; var h_gear := -99; var h_used := false; var binds := {}; var devices := {}; var prev := {}; var cap := ""; var cap_base := {}; var cap_slot := "k"; var enabled := true
@@ -111,9 +111,13 @@ func _input(e: InputEvent) -> void:
 		if not axis_seen.has(e.device): axis_seen[e.device] = {}
 		axis_seen[e.device][e.axis] = true
 	if cap != "": _capture(e); return
-	if e is InputEventKey and e.pressed and not e.echo and kind != KEY and not (kind == WHEEL): _switch(KEY, active)
-	elif e is InputEventJoypadButton and e.pressed or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.45 and devices.has(e.device) and not devices[e.device].wheel): if devices.has(e.device): _switch(WHEEL if devices[e.device].wheel else PAD, e.device)
-	elif e is InputEventJoypadMotion and devices.has(e.device) and devices[e.device].wheel and e.axis == 0 and absf(e.axis_value) > 0.08: _switch(WHEEL, e.device)
+	if e is InputEventKey:
+		if e.pressed and not e.echo and kind == PAD: _switch(KEY, active)
+		return
+	if not devices.has(e.device): return
+	var w: bool = devices[e.device].wheel
+	if e is InputEventJoypadButton and e.pressed: _switch(WHEEL if w else PAD, e.device)
+	elif e is InputEventJoypadMotion and absf(e.axis_value) > (0.08 if w else 0.45) and (not w or e.axis == 0): _switch(WHEEL if w else PAD, e.device)
 # remapping: press any key, button or axis. Axes are calibrated by where they rested and how far they travelled.
 func capture(act: String) -> void:
 	cap = act; cap_base.clear()
