@@ -18,7 +18,7 @@ func _init(c: Car, w: World, p := 1.0) -> void:
 func drive() -> void:
 	if car.where.is_empty(): return
 	var v := maxf(car.fwd_speed, 0.0); var s: float = car.where.s; var look := 5.5 + v * 0.42; var a := world.at(s + look); var li := int(fposmod(s + look, world.length) / world.ds) % world.n; var p: Vector3 = a.pos + a.right * line[li]
-	var l := car.global_transform.affine_inverse() * p; car.steer_in = 0.0; car.wheel_steer = true; var d := maxf(Vector2(l.x, l.z).length(), 3.0); var want := atan(2.8 * 2.0 * (l.x / d) / d * 1.12)
+	var l := car.global_transform.affine_inverse() * p; car.steer_in = 0.0; car.wheel_steer = true; var d := maxf(Vector2(l.x, l.z).length(), 3.0); var want := atan(Car.WB * 2.0 * (l.x / d) / d * 1.12)
 	car.steer_in = clampf(lerpf(car.steer_in, want / Car.MAX_STEER, 1.0) + clampf(car.beta, -0.3, 0.3) * 0.5, -1.0, 1.0)
 	var t := speed_at[int(fposmod(s + v * 0.12, world.length) / world.ds) % world.n]; var e := t - v; car.throttle = clampf(e * 0.35 + 0.12, 0.0, 1.0); car.brake = clampf(-e * 0.28 - 0.05, 0.0, 1.0); car.handbrake = 0.0; car.clutch = 0.0
 	if car.brake > 0.02: car.throttle = 0.0

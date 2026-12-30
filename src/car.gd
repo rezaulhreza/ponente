@@ -4,16 +4,14 @@ class_name Car extends RigidBody3D
 signal shifted(gear: int, up: bool)
 signal impact(strength: float, at: Vector3, kind: String)
 
-const HUB := [Vector3(-0.976, 0.384, -1.485), Vector3(0.976, 0.384, -1.485), Vector3(-0.982, 0.384, 1.314), Vector3(0.982, 0.384, 1.314)]
-const RADIUS := 0.384; const MASS := 1390.0; const G := 9.81; const FRONT_SHARE := 0.47; const WHEEL_I := 1.35; const ENGINE_I := 0.17
-const SPRING := [52000.0, 52000.0, 60000.0, 60000.0]; const BUMP := [4300.0, 4300.0, 4700.0, 4700.0]; const REBOUND := [6300.0, 6300.0, 6700.0, 6700.0]
-const ARB := [30000.0, 17000.0]; const DROOP := 0.10; const TRAVEL := 0.055; const STOP_K := 330000.0
-const RATIOS := [-3.2, 0.0, 3.15, 2.20, 1.65, 1.30, 1.06, 0.87]; const FINAL := 4.25   # index = gear + 1
-const TORQUE := [[0.0, 120.0], [900.0, 260.0], [2000.0, 355.0], [3500.0, 430.0], [5200.0, 478.0], [6800.0, 468.0], [8000.0, 425.0], [8600.0, 330.0]]
-const IDLE := 950.0; const REDLINE := 8250.0; const CLUTCH_MAX := 1050.0; const MAX_STEER := 0.63; const SUB := 4
-const BRAKE_F := 2350.0; const BRAKE_R := 1080.0; const HAND := 3600.0
-# surface: grip, rolling resistance, bump height (m), bump wavelength (m)
-const SURF := {road = [1.17, 0.012, 0.0012, 1.3], gravel = [0.74, 0.045, 0.010, 0.9], terrain = [0.62, 0.075, 0.022, 1.6], solid = [0.95, 0.015, 0.0, 1.0]}
+static var spec: Dictionary = Specs.pick()
+static var HUB: Array = spec.hub; static var RADIUS: float = spec.radius; static var MASS: float = spec.mass; static var FRONT_SHARE: float = spec.front; static var WHEEL_I: float = spec.wheel_i; static var ENGINE_I: float = spec.engine_i
+static var SPRING := [spec.spring[0], spec.spring[0], spec.spring[1], spec.spring[1]]; static var BUMP := [spec.bump[0], spec.bump[0], spec.bump[1], spec.bump[1]]; static var REBOUND := [spec.rebound[0], spec.rebound[0], spec.rebound[1], spec.rebound[1]]
+static var ARB: Array = spec.arb; static var RATIOS: Array = spec.ratios; static var FINAL: float = spec.final; static var TORQUE: Array = spec.torque; static var IDLE: float = spec.idle; static var REDLINE: float = spec.redline; static var TOP_GEAR: int = spec.ratios.size() - 2
+static var BRAKE_F: float = spec.brake[0]; static var BRAKE_R: float = spec.brake[1]; static var FZ: float = spec.hub[0].z; static var RZ: float = spec.hub[2].z; static var WB: float = RZ - FZ; static var GRIP: float = spec.grip
+const G := 9.81; const DROOP := 0.10; const TRAVEL := 0.055; const STOP_K := 330000.0; const CLUTCH_MAX := 1100.0; const MAX_STEER := 0.63; const SUB := 4; const HAND := 3800.0
+# surface: share of the tyre grip, rolling resistance, bump height (m), bump wavelength (m)
+const SURF := {road = [1.0, 0.012, 0.0012, 1.3], gravel = [0.62, 0.045, 0.010, 0.9], terrain = [0.52, 0.075, 0.022, 1.6], solid = [0.82, 0.015, 0.0, 1.0]}
 
 class Wheel:
 	var omega := 0.0; var defl := 0.0; var hit := false; var load := 0.0; var pos := Vector3.ZERO; var normal := Vector3.UP; var slip := 0.0; var sx := 0.0; var sy := 0.0
@@ -29,11 +27,10 @@ var wheels: Array[Wheel] = []; var steer := 0.0; var speed := 0.0; var fwd_speed
 var world: World; var hint := -1; var where := {}; var tick := 0; var rev_hold := 0.0; var auto_hold := 0.0; var last_v := Vector3.ZERO; var odo := 0.0; var hits := {}; var shift_dir := 0
 
 func _ready() -> void:
-	mass = MASS; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3(0, 0.46, 0.0); inertia = Vector3(1950, 2150, 520); can_sleep = false; gravity_scale = 1.0; linear_damp = 0.0; angular_damp = 0.02; linear_damp_mode = DAMP_MODE_REPLACE; angular_damp_mode = DAMP_MODE_REPLACE
+	mass = MASS; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = Vector3(0, spec.cog, FZ + WB * (1.0 - FRONT_SHARE)); inertia = spec.inertia; can_sleep = false; gravity_scale = 1.0; linear_damp = 0.0; angular_damp = 0.02; linear_damp_mode = DAMP_MODE_REPLACE; angular_damp_mode = DAMP_MODE_REPLACE
 	contact_monitor = true; max_contacts_reported = 6; continuous_cd = true; collision_layer = 4; collision_mask = 3; var pm := PhysicsMaterial.new(); pm.friction = 0.28; pm.bounce = 0.08; physics_material_override = pm
 	for i in 4: wheels.append(Wheel.new())
-	_hull([Vector2(0.98, -2.36), Vector2(1.10, -1.7), Vector2(1.12, 1.6), Vector2(1.02, 1.93)], 0.20, 0.62, 0.90)
-	_hull([Vector2(0.80, -1.5), Vector2(0.86, -0.4), Vector2(0.88, 0.7), Vector2(0.86, 1.6)], 0.60, 1.13, 0.80)
+	for h in spec.hull: _hull(h[0], h[1], h[2], h[3])
 func _hull(prof: Array, y0: float, y1: float, top: float) -> void:
 	var pts := PackedVector3Array(); var n := prof.size()
 	for i in n:
@@ -54,7 +51,7 @@ func place(t: Transform3D) -> void:
 
 func shift(d: int) -> void:
 	if shift_t > 0.0: return
-	set_gear(clampi(gear + d, -1, 6))
+	set_gear(clampi(gear + d, -1, TOP_GEAR))
 func set_gear(g: int) -> bool:
 	if g == gear or (shift_t > 0.0 and g == want_gear): return true
 	if g > 0 and gear_speed(g, REDLINE + 500.0) < fwd_speed: return false      # would over-rev
@@ -74,11 +71,11 @@ func _auto_box(dt: float) -> void:
 		return
 	if shift_t > 0.0 or auto_hold > 0.0: return
 	var wheelspin := maxf(wheels[2].sx, wheels[3].sx) > 0.16; var r := fwd_speed / RADIUS * absf(RATIOS[gear + 1] * FINAL) * 60.0 / TAU
-	var up := lerpf(3300.0, 7950.0, clampf(eng_throttle * 1.15 - 0.1 + brake, 0.0, 1.0))
-	if gear < 6 and (r > up or (rpm > REDLINE - 120.0 and r > 5200.0)) and not wheelspin and absf(beta) < 0.25: set_gear(gear + 1); auto_hold = 0.55
+	var up := lerpf(3300.0, REDLINE - 300.0, clampf(eng_throttle * 1.15 - 0.1 + brake, 0.0, 1.0))
+	if gear < TOP_GEAR and (r > up or (rpm > REDLINE - 120.0 and r > 5200.0)) and not wheelspin and absf(beta) < 0.25: set_gear(gear + 1); auto_hold = 0.55
 	elif gear > 1:
-		var rl: float = r * RATIOS[gear] / RATIOS[gear + 1]; var dn := lerpf(2100.0, 5900.0, clampf(maxf(eng_throttle * 1.1 - 0.15, brake * 0.95), 0.0, 1.0))
-		if rl < minf(dn * 1.32, 7300.0) and r < dn: set_gear(gear - 1); auto_hold = 0.28
+		var rl: float = r * RATIOS[gear] / RATIOS[gear + 1]; var dn := lerpf(2100.0, REDLINE * 0.70, clampf(maxf(eng_throttle * 1.1 - 0.15, brake * 0.95), 0.0, 1.0))
+		if rl < minf(dn * 1.32, REDLINE - 900.0) and r < dn: set_gear(gear - 1); auto_hold = 0.28
 
 func _physics_process(dt: float) -> void:
 	var st := PhysicsServer3D.body_get_direct_state(get_rid())
@@ -95,8 +92,8 @@ func _physics_process(dt: float) -> void:
 	var target := 0.0
 	if wheel_steer: target = clampf(steer_in, -1.0, 1.0) * MAX_STEER; steer = target
 	else:
-		var vv := maxf(speed, 1.0); var lim := minf(MAX_STEER, 0.135 + atan(2.8 * 11.5 / (vv * vv))); target = steer_in * lim
-		if steer_help > 0.0 and speed > 5.0 and fwd_speed > 0.0: var bf := atan2(v.dot(rt) + av.dot(up) * -1.485, absf(fwd_speed)); target += clampf(bf, -0.55, 0.55) * steer_help * smoothstep(0.02, 0.12, absf(bf))
+		var vv := maxf(speed, 1.0); var lim := minf(MAX_STEER, 0.135 + atan(WB * 11.5 / (vv * vv))); target = steer_in * lim
+		if steer_help > 0.0 and speed > 5.0 and fwd_speed > 0.0: var bf := atan2(v.dot(rt) + av.dot(up) * FZ, absf(fwd_speed)); target += clampf(bf, -0.55, 0.55) * steer_help * smoothstep(0.02, 0.12, absf(bf))
 		target = clampf(target, -MAX_STEER, MAX_STEER); steer = move_toward(steer, target, dt * lerpf(4.2, 2.3, clampf(speed / 50.0, 0.0, 1.0)))
 	# contact and suspension
 	var space := st.get_space_state(); var q := PhysicsRayQueryParameters3D.new(); q.collision_mask = 1; q.exclude = [get_rid()]; var grounded := 0; var old := [0.0, 0.0, 0.0, 0.0]
@@ -126,7 +123,7 @@ func _physics_process(dt: float) -> void:
 		if w.hit: d = (d - w.normal * d.dot(w.normal)).normalized()
 		dirs.append(d); lats.append(d.cross(w.normal if w.hit else up).normalized())
 		if w.hit:
-			var vp := st.get_velocity_at_local_position(w.pos - xf.origin); w.vx = vp.dot(d); w.vy = vp.dot(lats[i]); mu[i] = SURF[w.surf][0] * (1.0 - 0.055 * (w.load / 3500.0 - 1.0)) * (1.0 if i < 2 else 1.045)
+			var vp := st.get_velocity_at_local_position(w.pos - xf.origin); w.vx = vp.dot(d); w.vy = vp.dot(lats[i]); mu[i] = GRIP * SURF[w.surf][0] * (1.0 - 0.055 * (w.load / (MASS * 2.5) - 1.0)) * (1.0 if i < 2 else 1.045)
 		else: w.vx = fwd_speed; w.vy = 0.0
 	# gearbox, throttle, clutch
 	if shift_t > 0.0:
@@ -146,7 +143,7 @@ func _physics_process(dt: float) -> void:
 	if gear != 0 and shift_t <= 0.0:
 		if manual_clutch: cap = CLUTCH_MAX * pow(clampf(1.0 - clutch * 1.15 + 0.05, 0.0, 1.0), 1.6)
 		else:
-			cap = CLUTCH_MAX * smoothstep(1250.0, 5600.0, rpm)
+			cap = CLUTCH_MAX * smoothstep(1300.0, 6600.0, rpm)
 			if in_rpm > 1150.0 and absf(rpm - in_rpm) < 900.0: cap = CLUTCH_MAX
 			if in_rpm < 1000.0 and thr < 0.05: cap = 0.0
 			cap *= 1.0 - clampf(clutch, 0.0, 1.0)
@@ -194,8 +191,9 @@ func _physics_process(dt: float) -> void:
 		if i < 2: sum_sat += w.fy * (0.017 + 0.034 * clampf(1.0 - w.slip * 0.8, -0.1, 1.0))
 	align = lerpf(align, sum_sat, 0.5); rack = align / 175.0          # about -1..1 at the limit of grip
 	# aerodynamics
-	force += -v * speed * 0.42; var down := fwd_speed * fwd_speed; force -= up * down * 0.95 if grounded > 0 else Vector3.ZERO; torque += (b * Vector3(0, 0, 1.314)).cross(-up * down * 0.16) if grounded > 0 else Vector3.ZERO
-	if stability and grounded >= 3 and speed > 9.0 and handbrake < 0.2 and not wheel_steer: var yr := av.dot(up); var ref := -steer * fwd_speed / (2.8 * (1.0 + 0.0021 * speed * speed)); torque += up * clampf((ref - yr) * 1500.0, -1100.0, 1100.0)
+	force += -v * speed * float(spec.drag)
+	if grounded > 0: var q2 := fwd_speed * fwd_speed; var df: Vector3 = -up * q2 * spec.down[0]; var dr: Vector3 = -up * q2 * spec.down[1]; force += df + dr; torque += (b * (Vector3(0, spec.cog, FZ) - center_of_mass)).cross(df) + (b * (Vector3(0, spec.cog, RZ) - center_of_mass)).cross(dr)
+	if stability and grounded >= 3 and speed > 9.0 and handbrake < 0.2 and not wheel_steer: var yr := av.dot(up); var ref := -steer * fwd_speed / (WB * (1.0 + 0.0021 * speed * speed)); torque += up * clampf((ref - yr) * 1500.0, -1100.0, 1100.0)
 	if grounded == 0: torque -= av * 260.0
 	if speed < 0.25 and thr < 0.05 and grounded >= 3 and (brk > 0.05 or automatic): force += -v * MASS * 20.0 - _slope(up) * MASS * G; torque -= av * 9000.0     # holds still on a slope
 	st.apply_central_force(force); st.apply_torque(torque); _contacts(st, v)

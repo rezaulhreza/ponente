@@ -4,3 +4,7 @@ export/
 .DS_Store
 __pycache__/
 *.blend1
+# third-party car whose redistribution licence is unconfirmed
+/local/
+/assets/car/f458/
+/art/f458.blend
