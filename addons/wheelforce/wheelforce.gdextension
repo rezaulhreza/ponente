@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "wheelforce_init"
+compatibility_minimum = "4.5"
+reloadable = false
+
+[libraries]
+macos.debug = "res://addons/wheelforce/libwheelforce.dylib"
+macos.release = "res://addons/wheelforce/libwheelforce.dylib"
