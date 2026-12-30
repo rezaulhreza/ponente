@@ -33,6 +33,10 @@ environment/ssao/half_size=true
 environment/ssao/quality=1
 reflections/sky_reflections/ggx_samples=16
 [shader_globals]
+car_light={
+"type": "vec4",
+"value": Vector4(1, 1, 0, 0.5)
+}
 cam_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
