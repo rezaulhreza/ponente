@@ -1,6 +1,6 @@
 class_name Quality
 # Three presets. Each has a budget for shaded pixels and one for the finished picture; MetalFX fills the gap between them.
-const NAMES := ["Performance", "Balanced", "Beauty"]; const SHADED := [0.95e6, 1.15e6, 2.6e6]; const FINISHED := [1.9e6, 2.4e6, 5.4e6]; const FLOOR := 0.42
+const NAMES := ["Performance", "Balanced", "Beauty"]; const SHADED := [0.72e6, 0.98e6, 2.6e6]; const FINISHED := [1.5e6, 2.05e6, 5.4e6]; const FLOOR := 0.42
 static var slow := 0.0; static var frames := 0; static var clock := 0.0
 static func apply(v: SubViewport, w: World, q: int) -> void:
 	var s := Vector2(DisplayServer.window_get_size()); var px := maxf(s.x * s.y, 1.0); var o := minf(sqrt(FINISHED[q] / px), 1.0); v.size = Vector2i((s * o).round()); _scale(v, clampf(sqrt(SHADED[q] / (px * o * o)), 0.5, 1.0))
