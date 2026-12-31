@@ -124,6 +124,7 @@ func _hands(dt: float) -> void:
 		if car.tc_cut > 0.05: f.call("trigger", 1, 3, 0.2, clampf(car.tc_cut + 0.2, 0.0, 0.6) * k, 0.15)
 		else: f.call("trigger", 1, 1, 0.05, 0.12 * k, 0.0)
 func _process(dt: float) -> void:
+	var inside := rig.mode == CameraRig.COCKPIT; vis.gauge.set_process(inside); vis.gauge_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if inside else SubViewport.UPDATE_DISABLED
 	if state == DRIVE and opt.vsync: Quality.guard(view, dt)
 	fade.color.a = move_toward(fade.color.a, 0.0, dt * 2.6)
 func _notification(what: int) -> void:
