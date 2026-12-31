@@ -9,7 +9,7 @@ func stat(n: String) -> void:
 	if k > 10: print("CPU process %.1f ms physics tick %.1f ms render cpu %.1f gpu %.1f" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, RenderingServer.viewport_get_measured_render_time_cpu(game.view.get_viewport_rid()), RenderingServer.viewport_get_measured_render_time_gpu(game.view.get_viewport_rid())]); print("PERF %s frames %d p5 %.1f median %.1f avg %.1f ms (%.0f fps) p95 %.1f p99 %.1f max %.1f | draws %d tris %d scale %.2f of %s win %s" % [n, k, a[int(k * .05)], a[k / 2], Array(a).reduce(func(x, y): return x + y) / k, 1000.0 * k / Array(a).reduce(func(x, y): return x + y), a[int(k * .95)], a[int(k * .99)], a[-1], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), game.view.scaling_3d_scale, game.view.size, DisplayServer.window_get_size()])
 	ft.clear()
 func others() -> int:      # other Godot windows would share the GPU and spoil the reading
-	var o := []; OS.execute("/bin/sh", ["-c", "ps -Ao comm=,args= | grep -i '[g]odot' | grep -v -e headless -e zsh -e bash | wc -l"], o); return int(o[0]) - 1
+	var o := []; OS.execute("/bin/sh", ["-c", "for p in $(pgrep -ix godot); do ps -o args= -p $p; done | grep -vc -e --headless"], o); return int(o[0]) - 1
 func quiet_stat(n: String) -> void:
 	for t in 600:
 		Engine.max_fps = 5; await get_tree().create_timer(0.4).timeout
