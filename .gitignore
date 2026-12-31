@@ -8,3 +8,10 @@ __pycache__/
 /local/
 /assets/car/f458/
 /art/f458.blend
+# rebuilt by tools/world.py and tools/meshes.py, or only needed while building the scenes
+/world/mesh.bin
+/world/height.bin
+/world/hole.bin
+/world/mesh.json
+/world/use_*.bin
+/world/inst_*.bin
